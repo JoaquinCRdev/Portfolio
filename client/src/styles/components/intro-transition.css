@@ -1,0 +1,166 @@
+.intro-transition {
+  --intro-ease: cubic-bezier(0.76, 0, 0.24, 1);
+  --intro-enter: cubic-bezier(0.2, 0.72, 0.22, 1);
+
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: rgba(6, 5, 12, 0.18);
+  contain: layout paint;
+}
+
+.intro-transition__atmosphere {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(12, 8, 22, 0.54) 0%, rgba(8, 6, 14, 0.24) 44%, transparent 76%),
+    linear-gradient(180deg, rgba(7, 5, 13, 0.08), rgba(7, 5, 13, 0.24));
+}
+
+.intro-transition__content {
+  position: relative;
+  z-index: 1;
+  width: min(100% - 48px, 1080px);
+  padding: 48px 0;
+  text-align: center;
+}
+
+.intro-transition__headline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  color: var(--color-text);
+  font-size: clamp(2.4rem, 6.4vw, 6.2rem);
+  font-weight: 650;
+  line-height: 0.99;
+  letter-spacing: -0.067em;
+  text-wrap: balance;
+}
+
+/* Solo opacity + transform: se animan en el compositor, sin repintar */
+.intro-transition__line {
+  display: block;
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  animation: intro-rise 900ms var(--intro-enter) forwards;
+}
+
+.intro-transition__line--one { animation-delay: 100ms; }
+
+.intro-transition__line--accent {
+  color: var(--color-violet-bright);
+  background: linear-gradient(100deg, #8e4af5 4%, #c8a6ff 48%, #9460f4 95%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation-delay: 240ms;
+}
+
+.intro-transition__line--three { animation-delay: 380ms; }
+
+.intro-transition__supporting-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: clamp(25px, 3.1vw, 39px) 0 0;
+  color: var(--color-muted);
+  font-size: clamp(1rem, 1.8vw, 1.55rem);
+  line-height: 1.45;
+  letter-spacing: -0.025em;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  animation: intro-rise 850ms 610ms var(--intro-enter) forwards;
+}
+
+.intro-transition__supporting-copy em {
+  color: #c29dff;
+  font-style: normal;
+}
+
+.intro-transition__edge {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent 5%, #8d4aff 34%, #d2b5ff 50%, #8d4aff 68%, transparent 95%);
+  /* box-shadow reemplazado por un halo barato (gradiente) */
+}
+
+.intro-transition__edge::after {
+  content: "";
+  position: absolute;
+  inset: 0 -22px 0 -22px;
+  background: linear-gradient(90deg, transparent, rgba(138, 70, 255, 0.28), transparent);
+}
+
+/* Salida: la capa GPU existe solo mientras se mueve */
+.intro-transition--leaving {
+  will-change: transform;
+  transform: translate3d(102%, 0, 0);
+  transition: transform 1050ms var(--intro-ease);
+}
+
+.intro-transition--leaving .intro-transition__content {
+  opacity: 0;
+  transform: translate3d(-34px, 0, 0);
+  transition: opacity 300ms ease, transform 650ms var(--intro-ease);
+}
+
+.intro-transition--leaving .intro-transition__edge {
+  opacity: 1;
+  transition: opacity 180ms ease 160ms;
+}
+
+@keyframes intro-rise {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (max-width: 680px) {
+  .intro-transition__content { width: min(100% - 36px, 520px); }
+
+  .intro-transition__headline {
+    font-size: clamp(2.35rem, 10.8vw, 4.5rem);
+    line-height: 1.03;
+    letter-spacing: -0.065em;
+  }
+
+  .intro-transition__supporting-copy {
+    max-width: 390px;
+    margin-inline: auto;
+    font-size: clamp(0.98rem, 4vw, 1.18rem);
+  }
+}
+
+@media (max-width: 380px) {
+  .intro-transition__headline { font-size: 2.15rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-transition,
+  .intro-transition__content,
+  .intro-transition__line,
+  .intro-transition__supporting-copy,
+  .intro-transition__edge {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .intro-transition__line,
+  .intro-transition__supporting-copy {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Scroll lock (una sola clase en <html>) */
+html.intro-scroll-locked,
+html.intro-scroll-locked body {
+  overflow: hidden;
+}

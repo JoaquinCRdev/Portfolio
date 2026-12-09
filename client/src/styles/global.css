@@ -1,0 +1,71 @@
+@import './index.css';
+
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --color-background: #08060e;
+  --color-text: #f4f0fa;
+  --color-muted: #c3b9d2;
+  --color-violet: #a36aff;
+  --color-violet-bright: #c4a1ff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--color-background);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
+  overflow-x: hidden;
+  background: var(--color-background);
+}
+
+/* Prevent scrolling while the intro transition is active. */
+html.intro-scroll-locked,
+body.intro-scroll-locked {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+#root {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.app-shell {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow-x: clip;
+  isolation: isolate;
+  background: var(--color-background);
+}
+
+::selection {
+  color: #fff;
+  background: rgba(135, 74, 229, 0.55);
+}
