@@ -455,3 +455,25 @@
   }
   .bento-card--link:hover { transform: none; }
 }
+
+/* Durante el wipe las tarjetas quedan "congeladas": sin hover, spotlight ni animaciones */
+html.is-wiping .bento-card {
+  pointer-events: none;
+}
+
+html.is-wiping .bento-card,
+html.is-wiping .bento-card *,
+html.is-wiping .bento-card::before,
+html.is-wiping .bento-card::after {
+  transition: none !important;
+  animation-play-state: paused !important;
+}
+
+html.is-wiping .bento-card--link::before,
+html.is-wiping .bento-card--link::after {
+  opacity: 0 !important;
+}
+
+html.is-wiping .profile-card__status::after {
+  animation-play-state: paused;
+}

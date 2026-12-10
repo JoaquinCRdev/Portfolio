@@ -1,5 +1,5 @@
 const TAU = Math.PI * 2;
-const POINTS = 112;
+const POINTS = 64;
 
 /**
  * Fronteras anidadas (de fuera hacia dentro) del iris líquido, relativas al radio del disco.
@@ -49,12 +49,12 @@ const BOUNDARIES = [
 
 const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
 
-/** Valor para `clip-path` en el instante p (0..1), centrado en (cx, cy). */
-export function buildWipeClip(p, cx, cy, reach) {
-  if (p <= 0) return `path(evenodd, "M${cx} ${cy}Z")`;
+/** Datos SVG del iris en el instante p (0..1), centrado en (cx, cy). */
+export function buildWipePathData(p, cx, cy, reach) {
+  if (p <= 0) return `M${cx} ${cy}Z`;
 
   const radius = reach * ease(Math.min(p, 1));
-  let d = "";
+  let d = '';
 
   for (const { m, w } of BOUNDARIES) {
     const base = radius * m;
@@ -64,9 +64,12 @@ export function buildWipeClip(p, cx, cy, reach) {
         w.a1 * Math.sin(w.k1 * a + w.p1 + w.s1 * p) +
         w.a2 * Math.sin(w.k2 * a + w.p2 + w.s2 * p);
       const r = base * (1 + wobble);
-      d += `${i ? "L" : "M"}${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
+      d += `${i ? 'L' : 'M'}${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
     }
-    d += "Z";
+    d += 'Z';
   }
-  return `path(evenodd, "${d}")`;
+  return d;
 }
+
+/** Valor para `clip-path` a partir de los datos del iris. */
+export const toClipPath = (d) => `path(evenodd, "${d}")`;

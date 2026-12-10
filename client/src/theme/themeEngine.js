@@ -1,22 +1,33 @@
 import { THEMES, themeForPath } from './themes.js';
-import { buildWipeClip } from './wipePath.js';
+import { buildWipePathData, toClipPath } from './wipePath.js';
 
-const WIPE_MS = 1100;
+const WIPE_MS = 1100;       // wipe hacia cualquier sección
+const HOME_WIPE_MS = 700;   // wipe hacia el home (violeta): más ágil
 const REWIND_MS = 650;
 const BASE_SURFACE = [10, 7, 20];
 
-const state = { theme: 'gray', frozen: false };
-const listeners = new Set();
+const state = { theme: 'gray' };
+const themeListeners = new Set();
+const frameListeners = new Set();
 let wipe = null; // wipe en curso
 
 /* ───────── Estado observable (lo lee el canvas) ───────── */
 export const subscribeTheme = (fn) => {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
+  themeListeners.add(fn);
+  return () => themeListeners.delete(fn);
 };
+
+/** El canvas se suscribe para dibujar en el mismo frame en que se mueve el recorte del DOM. */
+export const subscribeWipeFrame = (fn) => {
+  frameListeners.add(fn);
+  return () => frameListeners.delete(fn);
+};
+
 export const getThemeColors = () => THEMES[state.theme];
-export const isFrozen = () => state.frozen;
-const setFrozen = (value) => { state.frozen = value; };
+
+/** Colores y geometría del wipe en curso (o null). */
+export const getWipeState = () =>
+  wipe ? { from: THEMES[wipe.from], to: THEMES[wipe.to], pathData: wipe.pathData } : null;
 
 const mix = (a, b, t) => a.map((v, i) => Math.round(v * t + b[i] * (1 - t)));
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -35,7 +46,7 @@ export function applyTheme(id) {
   style.setProperty('--edge-rgb', t.edge.join(', '));
   style.setProperty('--surface-rgb', mix(t.accent, BASE_SURFACE, 0.16).join(', '));
 
-  listeners.forEach((fn) => fn(key));
+  themeListeners.forEach((fn) => fn(key));
 }
 
 /** Tema inicial sin animación: gris en "/" (la intro), el de la sección si se entra directo. */
@@ -54,11 +65,20 @@ const farthestCorner = ({ x, y }) =>
     Math.hypot(window.innerWidth - x, window.innerHeight - y),
   );
 
-const paint = (w) => {
-  document.documentElement.style.setProperty(
-    '--wipe-clip',
-    buildWipeClip(w.progress, w.origin.x, w.origin.y, w.reach),
-  );
+/**
+ * Escribe el recorte del DOM y avisa al canvas. Todo en el mismo frame.
+ * El canvas usa coordenadas de viewport; la capa de la UI usa las de su propia caja
+ * (difieren solo si la página está scrolleada), por eso hay dos trazados.
+ */
+const paint = (w, now = performance.now()) => {
+  const { x, y } = w.origin;
+  const { x: ox, y: oy } = w.stageOffset;
+
+  w.pathData = buildWipePathData(w.progress, x, y, w.reach);
+  const cssData = ox || oy ? buildWipePathData(w.progress, x - ox, y - oy, w.reach) : w.pathData;
+
+  document.documentElement.style.setProperty('--wipe-clip', toClipPath(cssData));
+  frameListeners.forEach((fn) => fn(now));
 };
 
 /** Lleva w.progress hasta `to`. Un tween nuevo invalida al anterior (epoch). */
@@ -72,7 +92,7 @@ function tween(w, to, ms) {
       if (epoch !== w.epoch) { resolve(); return; }
       const k = ms <= 0 ? 1 : Math.min(1, Math.max(0, (now - t0) / ms));
       w.progress = from + (to - from) * k;
-      paint(w);
+      paint(w, now);
       if (k < 1) requestAnimationFrame(step);
       else resolve();
     };
@@ -83,19 +103,25 @@ function tween(w, to, ms) {
 function finish(w) {
   w.epoch += 1;
   try { w.vt.skipTransition(); } catch { /* ya terminó */ }
-  document.documentElement.style.removeProperty('--wipe-clip');
-  setFrozen(false);
+  const root = document.documentElement;
+  root.style.removeProperty('--wipe-clip');
+  root.classList.remove('is-wiping');
   if (wipe === w) wipe = null;
+  themeListeners.forEach((fn) => fn(state.theme)); // el canvas vuelve a su dibujo normal
   w.resolve();
 }
 
 function startWipe(id, origin) {
+  const stage = document.querySelector('.page-stage')?.getBoundingClientRect();
   const w = {
     from: state.theme,
     to: id,
     origin,
     reach: farthestCorner(origin) * 1.12,
+    ms: id === 'violet' ? HOME_WIPE_MS : WIPE_MS,
+    stageOffset: { x: stage?.left ?? 0, y: stage?.top ?? 0 },
     progress: 0,
+    pathData: '',
     epoch: 0,
     rewinding: false,
     vt: null,
@@ -104,8 +130,8 @@ function startWipe(id, origin) {
   w.finished = new Promise((resolve) => { w.resolve = resolve; });
   wipe = w;
 
-  setFrozen(true);   // el canvas deja de avanzar: captura vieja y nueva coinciden
-  paint(w);          // empieza totalmente recortado (sin parpadeo)
+  document.documentElement.classList.add('is-wiping'); // activa los nombres de transición
+  paint(w); // empieza totalmente recortado (sin parpadeo)
 
   w.vt = document.startViewTransition(() => applyTheme(id));
   w.ready = w.vt.ready.then(() => true, () => false);
@@ -113,7 +139,7 @@ function startWipe(id, origin) {
   w.ready.then(async (ok) => {
     if (!ok) { finish(w); return; }
     if (w.rewinding) return;
-    await tween(w, 1, WIPE_MS);
+    await tween(w, 1, w.ms);
     if (!w.rewinding) finish(w);
   });
 
@@ -129,7 +155,7 @@ async function rewind(w) {
       finish(w);
     } else {
       await tween(w, 0, Math.max(160, w.progress * REWIND_MS));
-      applyTheme(w.from); // la capa nueva está recortada a 0: no se ve
+      applyTheme(w.from); // con progreso 0 el canvas ya dibuja solo el color viejo: sin salto
       finish(w);
     }
   }

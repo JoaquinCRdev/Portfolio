@@ -1,9 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { getThemeColors, isFrozen, subscribeTheme } from '../../theme/themeEngine.js';
+import {
+  getThemeColors,
+  getWipeState,
+  subscribeTheme,
+  subscribeWipeFrame,
+} from '../../theme/themeEngine.js';
 
 const BG = '8, 6, 14';
 const FPS = 120;
-const FRAME_MS = 1000 / FPS - 1.5; // margen para el jitter de rAF
+const FRAME_MS = 1000 / FPS - 1.5;   // margen para el jitter de rAF
+const LAYER_MS = 33;                 // durante el wipe, cada capa se refresca a ~30 fps
 
 export default function TopographicBackground() {
   const canvasRef = useRef(null);
@@ -13,30 +19,46 @@ export default function TopographicBackground() {
     const ctx = canvas.getContext('2d');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    let w = 0, h = 0, unit = 0, step = 0, cols = 0, band = 0;
+    let w = 0, h = 0, dpr = 1, unit = 0, step = 0, cols = 0, band = 0;
     let raf = 0, last = performance.now(), resizeRaf = 0, tAcc = 0;
 
     let xs, s1, c1, s2, c2, s3, c3, ys;
     let lineData = [];
-    let baseGrad = null;
-    let glowRgb = '';
 
-    // Gradiente base según el tema actual (se recrea solo al cambiar de color)
-    const buildGradients = () => {
-      const c = getThemeColors();
-      const edge = c.edge.join(', ');
-      const line = c.line.join(', ');
-      glowRgb = c.glow.join(', ');
-      if (!w) return;
-      baseGrad = ctx.createLinearGradient(0, 0, w, 0);
-      baseGrad.addColorStop(0, `rgba(${edge}, 0)`);
-      baseGrad.addColorStop(0.5, `rgba(${line}, 1)`);
-      baseGrad.addColorStop(1, `rgba(${edge}, 0)`);
+    // Capas fuera de pantalla para el wipe (se crean solo la primera vez que se necesitan)
+    let layers = null; // { a, b } -> { canvas, ctx, colors, at }
+
+    // Gradientes en caché por contexto y tema (dependen del ancho)
+    let gradCaches = new WeakMap();
+    const getGrads = (c, colors) => {
+      let map = gradCaches.get(c);
+      if (!map) { map = new Map(); gradCaches.set(c, map); }
+      let g = map.get(colors);
+      if (!g) {
+        const edge = colors.edge.join(', ');
+        const line = colors.line.join(', ');
+        const base = c.createLinearGradient(0, 0, w, 0);
+        base.addColorStop(0, `rgba(${edge}, 0)`);
+        base.addColorStop(0.5, `rgba(${line}, 1)`);
+        base.addColorStop(1, `rgba(${edge}, 0)`);
+        g = { base, glowRgb: colors.glow.join(', ') };
+        map.set(colors, g);
+      }
+      return g;
+    };
+
+    const makeLayer = () => {
+      const el = document.createElement('canvas');
+      el.width = canvas.width;
+      el.height = canvas.height;
+      const c = el.getContext('2d');
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas: el, ctx: c, colors: null, at: 0 };
     };
 
     const setup = () => {
       const maxDpr = window.innerWidth > 1400 ? 1.5 : 2;
-      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       w = canvas.clientWidth;
       h = canvas.clientHeight;
       if (!w || !h) return;
@@ -44,6 +66,8 @@ export default function TopographicBackground() {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gradCaches = new WeakMap();
+      layers = null;
 
       unit = Math.min(Math.max(w, 640), 1500);
       step = w < 700 ? 10 : 7;
@@ -82,14 +106,11 @@ export default function TopographicBackground() {
           B3: -p * 2.0,
         });
       }
-
-      buildGradients();
     };
 
-    const draw = (t) => {
-      if (!w) return;
-      ctx.clearRect(0, 0, w, h);
-
+    /** Dibuja todas las líneas en el contexto `c` con un juego de colores. */
+    const scene = (c, t, grads) => {
+      const { base: baseGrad, glowRgb } = grads;
       const hillX = w * (0.5 + 0.28 * Math.sin(t * 0.07));
       const invHillW = 1 / (unit * 0.28);
       const t1 = t * 0.32, t2 = -t * 0.45, t3 = t * 0.6;
@@ -114,53 +135,107 @@ export default function TopographicBackground() {
           ys[k] = L.y0 + L.amp * wave - Math.exp(-d * d) * L.hillAmp;
         }
 
-        ctx.beginPath();
-        ctx.moveTo(xs[0], ys[0]);
-        for (let k = 1; k < cols; k++) ctx.lineTo(xs[k], ys[k]);
-        for (let k = cols - 1; k >= 0; k--) ctx.lineTo(xs[k], ys[k] + band);
-        ctx.closePath();
-        ctx.fillStyle = fillStyle;
-        ctx.fill();
+        c.beginPath();
+        c.moveTo(xs[0], ys[0]);
+        for (let k = 1; k < cols; k++) c.lineTo(xs[k], ys[k]);
+        for (let k = cols - 1; k >= 0; k--) c.lineTo(xs[k], ys[k] + band);
+        c.closePath();
+        c.fillStyle = fillStyle;
+        c.fill();
 
-        ctx.beginPath();
-        ctx.moveTo(xs[0], ys[0]);
-        for (let k = 1; k < cols; k++) ctx.lineTo(xs[k], ys[k]);
+        c.beginPath();
+        c.moveTo(xs[0], ys[0]);
+        for (let k = 1; k < cols; k++) c.lineTo(xs[k], ys[k]);
 
         if (L.isIndex) {
-          ctx.strokeStyle = baseGrad;
-          ctx.lineWidth = 0.8 + L.depth * 0.9;
-          ctx.globalAlpha = 0.45 + L.depth * 0.5;
-          ctx.stroke();
+          c.strokeStyle = baseGrad;
+          c.lineWidth = 0.8 + L.depth * 0.9;
+          c.globalAlpha = 0.45 + L.depth * 0.5;
+          c.stroke();
 
           const s = ((t * 0.045 + L.i * 0.137) % 1.4) - 0.2;
-          const glow = ctx.createLinearGradient(0, 0, w, 0);
+          const glow = c.createLinearGradient(0, 0, w, 0);
           glow.addColorStop(0, `rgba(${glowRgb}, 0)`);
           glow.addColorStop(clamp(s - 0.14), `rgba(${glowRgb}, 0)`);
           glow.addColorStop(clamp(s), `rgba(${glowRgb}, 0.95)`);
           glow.addColorStop(clamp(s + 0.14), `rgba(${glowRgb}, 0)`);
           glow.addColorStop(1, `rgba(${glowRgb}, 0)`);
-          ctx.strokeStyle = glow;
-          ctx.lineWidth = 1.2 + L.depth * 1.2;
-          ctx.globalAlpha = 0.9;
-          ctx.stroke();
+          c.strokeStyle = glow;
+          c.lineWidth = 1.2 + L.depth * 1.2;
+          c.globalAlpha = 0.9;
+          c.stroke();
         } else {
-          ctx.strokeStyle = baseGrad;
-          ctx.lineWidth = 0.6 + L.depth * 0.7;
-          ctx.globalAlpha = 0.14 + L.depth * 0.3;
-          ctx.stroke();
+          c.strokeStyle = baseGrad;
+          c.lineWidth = 0.6 + L.depth * 0.7;
+          c.globalAlpha = 0.14 + L.depth * 0.3;
+          c.stroke();
         }
       }
-      ctx.globalAlpha = 1;
+      c.globalAlpha = 1;
+    };
+
+    const refreshLayer = (layer, colors, t, now) => {
+      layer.colors = colors;
+      layer.at = now;
+      layer.ctx.clearRect(0, 0, w, h);
+      scene(layer.ctx, t, getGrads(layer.ctx, colors));
+    };
+
+    const draw = (t) => {
+      if (!w) return;
+
+      const wipe = getWipeState();
+
+      // Sin wipe: dibujo normal, directo al canvas
+      if (!wipe) {
+        if (layers) { layers.a.colors = null; layers.b.colors = null; }
+        ctx.clearRect(0, 0, w, h);
+        scene(ctx, t, getGrads(ctx, getThemeColors()));
+        return;
+      }
+
+      // Con wipe: dos capas que se refrescan alternadas (a lo sumo una por frame)
+      if (!layers) layers = { a: makeLayer(), b: makeLayer() };
+      const { a, b } = layers;
+      const now = performance.now();
+
+      if (a.colors !== wipe.from || b.colors !== wipe.to) {
+        // Primer frame del wipe: ambas capas
+        refreshLayer(a, wipe.from, t, now);
+        refreshLayer(b, wipe.to, t, now);
+      } else {
+        const ageA = now - a.at;
+        const ageB = now - b.at;
+        if (Math.max(ageA, ageB) >= LAYER_MS) {
+          if (ageA >= ageB) refreshLayer(a, wipe.from, t, now);
+          else refreshLayer(b, wipe.to, t, now);
+        }
+      }
+
+      // Composición barata: capa vieja entera + capa nueva dentro del iris
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(a.canvas, 0, 0, w, h);
+      ctx.save();
+      ctx.clip(new Path2D(wipe.pathData), 'evenodd');
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(b.canvas, 0, 0, w, h);
+      ctx.restore();
+    };
+
+    /** Avanza el tiempo y dibuja. `force` salta el tope de fps (lo usa el wipe). */
+    const frame = (now, force) => {
+      const dt = now - last;
+      if (dt <= 0) return;
+      if (!force && dt < FRAME_MS) return;
+      last = now;
+      tAcc += Math.min(dt, 100) / 1000;
+      draw(tAcc);
     };
 
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
-      if (isFrozen()) { last = now; return; } // durante el wipe el canvas descansa
-      const dt = now - last;
-      if (dt < FRAME_MS) return;
-      last = now;
-      tAcc += Math.min(dt, 100) / 1000; // el tiempo solo avanza cuando dibuja
-      draw(tAcc);
+      if (getWipeState()) return; // durante el wipe, el motor dirige los frames
+      frame(now, false);
     };
 
     const onResize = () => {
@@ -179,11 +254,8 @@ export default function TopographicBackground() {
       }
     };
 
-    // Al cambiar el tema: recrea gradientes y redibuja una vez (aunque esté congelado)
-    const unsubscribe = subscribeTheme(() => {
-      buildGradients();
-      draw(tAcc);
-    });
+    const unsubscribeTheme = subscribeTheme(() => draw(tAcc));
+    const unsubscribeWipe = subscribeWipeFrame((now) => frame(now, true));
 
     const ro = new ResizeObserver(onResize);
     ro.observe(canvas);
@@ -197,7 +269,8 @@ export default function TopographicBackground() {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(resizeRaf);
       document.removeEventListener('visibilitychange', onVisibility);
-      unsubscribe();
+      unsubscribeTheme();
+      unsubscribeWipe();
       ro.disconnect();
     };
   }, []);
