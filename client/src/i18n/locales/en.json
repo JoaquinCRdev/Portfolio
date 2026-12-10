@@ -1,0 +1,43 @@
+{
+  "common": {
+    "back": "Back to home"
+  },
+  "intro": {
+    "aria": "Introduction",
+    "line1": "Want to take your",
+    "line2": "digital presence",
+    "line3": "to the next level?",
+    "copy1": "I build fast and custom web apps",
+    "copy2": "that turn visitors into <em>clients</em>"
+  },
+  "home": { "aria": "Portfolio content" },
+  "bento": {
+    "projects": {
+      "line1": "Explore",
+      "line2": "my work",
+      "subtitle": "Featured projects",
+      "aria": "Explore my work: featured projects"
+    },
+    "about": "About me",
+    "skills": "Skills",
+    "journey": "Journey",
+    "services": "Services",
+    "contact": "Contact"
+  },
+  "profile": {
+    "photoAlt": "Portrait of Joaquín Cáceres Rodríguez",
+    "role": "Fullstack Developer",
+    "location": "Tandil, Argentina",
+    "availability": "Available for projects",
+    "downloadCv": "Download CV"
+  },
+  "sections": {
+    "projects": { "title": "Featured projects" },
+    "about": { "title": "About me" },
+    "skills": { "title": "Skills" },
+    "journey": { "title": "Journey" },
+    "services": { "title": "Services" },
+    "contact": { "title": "Contact" },
+    "notFound": { "title": "Page not found" }
+  }
+}

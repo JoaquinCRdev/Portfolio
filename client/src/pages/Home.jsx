@@ -1,17 +1,17 @@
-/**
- * Intentionally left as a clean canvas.
- * Build your bento layout inside .portfolio-bento__inner. The persistent
- * TopographicBackground component in App.jsx already supplies its backdrop.
- */
+import { useTranslation } from 'react-i18next';
+import BentoGrid from '../components/bento/BentoGrid.jsx';
+
 export default function Home({ isRevealed }) {
+  const { t } = useTranslation();
+
   return (
     <main
       className={`portfolio-bento${isRevealed ? ' portfolio-bento--revealed' : ''}`}
-      aria-label="Portfolio content"
+      aria-label={t('home.aria')}
       aria-hidden={!isRevealed}
     >
       <div className="portfolio-bento__inner">
-        {/* Add your bento grid and portfolio sections here. */}
+        <BentoGrid />
       </div>
     </main>
   );

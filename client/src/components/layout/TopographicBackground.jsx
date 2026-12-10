@@ -151,7 +151,7 @@ export default function TopographicBackground() {
 
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
-      if (now - last < FRAME_MS) return; // tope de 30 fps
+      if (now - last < FRAME_MS) return; // tope de 120 fps
       last = now;
       draw((now - start) / 1000);
     };

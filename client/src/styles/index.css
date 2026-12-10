@@ -1,3 +1,5 @@
 @import './layout/topographic-background.css';
 @import './components/intro-transition.css';
+@import './components/bento.css';
+@import './components/section-shell.css';
 @import './pages/home.css';

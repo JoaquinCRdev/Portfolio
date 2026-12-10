@@ -1,35 +1,37 @@
-import { useCallback, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import IntroTransition from './components/IntroTransition.jsx';
-import Home from './pages/Home.jsx';
+import ScrollToTop from './components/layout/ScrollToTop.jsx';
 import TopographicBackground from './components/layout/TopographicBackground.jsx';
+import Home from './pages/Home.jsx';
+import NotFound from './pages/NotFound.jsx';
+import { sectionRoutes } from './router/routes.js';
 
 export default function App() {
-  const [showIntro, setShowIntro] = useState(true);
-  const [portfolioRevealed, setPortfolioRevealed] = useState(false);
+  const { pathname } = useLocation();
+  const [showIntro, setShowIntro] = useState(() => pathname === '/');
+  const [portfolioRevealed, setPortfolioRevealed] = useState(() => pathname !== '/');
 
-  const handleReveal = useCallback(() => {
-    setPortfolioRevealed(true);
-  }, []);
-
-  const handleIntroComplete = useCallback(() => {
-    setShowIntro(false);
-  }, []);
+  const handleReveal = useCallback(() => setPortfolioRevealed(true), []);
+  const handleIntroComplete = useCallback(() => setShowIntro(false), []);
 
   return (
     <div className="app-shell">
-      {/*
-        One shared background is mounted for the whole experience.
-        The intro leaves, but the topographic landscape remains behind the portfolio.
-      */}
       <TopographicBackground />
+      <ScrollToTop />
 
-      <Home isRevealed={portfolioRevealed} />
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/" element={<Home isRevealed={portfolioRevealed} />} />
+          {sectionRoutes.map(({ path, Component }) => (
+            <Route key={path} path={path} element={<Component />} />
+          ))}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
 
       {showIntro && (
-        <IntroTransition
-          onReveal={handleReveal}
-          onComplete={handleIntroComplete}
-        />
+        <IntroTransition onReveal={handleReveal} onComplete={handleIntroComplete} />
       )}
     </div>
   );

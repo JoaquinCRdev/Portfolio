@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 
 const INTRO_HOLD_MS = 3500;
 const EXIT_DURATION_MS = 1050;
 
 export default function IntroTransition({ onReveal, onComplete }) {
+  const { t } = useTranslation();
+
   const [isLeaving, setIsLeaving] = useState(false);
   const rootRef = useRef(null);
 
@@ -23,13 +26,15 @@ export default function IntroTransition({ onReveal, onComplete }) {
   // Bloqueo de scroll
   useEffect(() => {
     const html = document.documentElement;
-    html.classList.add('intro-scroll-locked');
-    return () => html.classList.remove('intro-scroll-locked');
+    html.classList.add("intro-scroll-locked");
+    return () => html.classList.remove("intro-scroll-locked");
   }, []);
 
   // Secuencia
   useEffect(() => {
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduced = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
 
     if (reduced) {
       revealRef.current();
@@ -43,7 +48,10 @@ export default function IntroTransition({ onReveal, onComplete }) {
     }, INTRO_HOLD_MS);
 
     // Fallback por si transitionend no se dispara
-    const fallbackTimer = setTimeout(finish, INTRO_HOLD_MS + EXIT_DURATION_MS + 250);
+    const fallbackTimer = setTimeout(
+      finish,
+      INTRO_HOLD_MS + EXIT_DURATION_MS + 250,
+    );
 
     return () => {
       clearTimeout(leaveTimer);
@@ -53,7 +61,11 @@ export default function IntroTransition({ onReveal, onComplete }) {
   }, []);
 
   const handleTransitionEnd = (e) => {
-    if (e.target === rootRef.current && e.propertyName === 'transform' && isLeaving) {
+    if (
+      e.target === rootRef.current &&
+      e.propertyName === "transform" &&
+      isLeaving
+    ) {
       finish();
     }
   };
@@ -61,8 +73,8 @@ export default function IntroTransition({ onReveal, onComplete }) {
   return (
     <section
       ref={rootRef}
-      className={`intro-transition${isLeaving ? ' intro-transition--leaving' : ''}`}
-      aria-label="Introduction"
+      className={`intro-transition${isLeaving ? " intro-transition--leaving" : ""}`}
+      aria-label={t("intro.aria")}
       onTransitionEnd={handleTransitionEnd}
     >
       <div className="intro-transition__atmosphere" aria-hidden="true" />
@@ -70,20 +82,20 @@ export default function IntroTransition({ onReveal, onComplete }) {
       <div className="intro-transition__content">
         <h1 className="intro-transition__headline">
           <span className="intro-transition__line intro-transition__line--one">
-            Want to take your
+            {t("intro.line1")}
           </span>
           <span className="intro-transition__line intro-transition__line--accent">
-            digital presence
+            {t("intro.line2")}
           </span>
           <span className="intro-transition__line intro-transition__line--three">
-            to the next level?
+            {t("intro.line3")}
           </span>
         </h1>
 
         <p className="intro-transition__supporting-copy">
-          <span>I build fast and custom web apps</span>
+          <span>{t("intro.copy1")}</span>
           <span>
-            that turn visitors into <em>clients</em>
+            <Trans i18nKey="intro.copy2" components={{ em: <em /> }} />
           </span>
         </p>
       </div>

@@ -1,0 +1,70 @@
+.section-shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: var(--page-padding);
+  animation: section-in 650ms var(--ease-out) backwards;
+}
+
+/* Área libre bajo el botón. Cada sección decide su layout aquí dentro. */
+.section-shell__content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Escritorio: sin scroll, la sección ocupa exactamente la pantalla. */
+@media (min-width: 1025px) and (min-height: 640px) {
+  .section-shell {
+    height: 100svh;
+    overflow: hidden;
+  }
+}
+
+/* ───────── Botón Volver ───────── */
+.back-button {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 0;
+  color: var(--color-violet);
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  font-weight: 450;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  border: 0;
+  background: none;
+  transition: color 250ms ease;
+}
+
+.back-button svg {
+  font-size: 1.25em;
+  transition: transform 400ms var(--ease-out);
+}
+
+.back-button:focus-visible {
+  outline: 2px solid var(--color-violet-bright);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+@media (hover: hover) {
+  .back-button:hover { color: var(--color-violet-bright); }
+  .back-button:hover svg { transform: translate3d(-6px, 0, 0); }
+}
+
+@keyframes section-in {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-shell { animation: none; }
+  .back-button, .back-button svg { transition: none; }
+}
