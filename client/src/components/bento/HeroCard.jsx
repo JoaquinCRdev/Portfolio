@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FiArrowDownRight } from 'react-icons/fi';
 import useSpotlight from '../../hooks/useSpotlight.js';
 import { preloadRoute } from '../../router/routes.js';
+import { accentRgbForPath } from '../../theme/themes.js';
 
 const TO = '/projects';
 
@@ -15,7 +16,7 @@ export default function HeroCard({ index }) {
     <Link
       to={TO}
       className="bento-card bento-card--link bento-card--projects hero-card"
-      style={{ '--i': index }}
+      style={{ '--i': index, '--card-rgb': accentRgbForPath(TO) }}
       aria-label={t('bento.projects.aria')}
       onPointerMove={onPointerMove}
       onPointerEnter={preload}

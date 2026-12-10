@@ -1,24 +1,38 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef } from 'react';
+import { getThemeColors, isFrozen, subscribeTheme } from '../../theme/themeEngine.js';
 
-const BG = "8, 6, 14";
-const FRAME_MS = 1000/120;
+const BG = '8, 6, 14';
+const FPS = 120;
+const FRAME_MS = 1000 / FPS - 1.5; // margen para el jitter de rAF
 
 export default function TopographicBackground() {
   const canvasRef = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ctx = canvas.getContext('2d');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let w = 0, h = 0, unit = 0, step = 0, cols = 0, band = 0;
-    let raf = 0, last = 0, resizeRaf = 0;
-    const start = performance.now();
+    let raf = 0, last = performance.now(), resizeRaf = 0, tAcc = 0;
 
-    // Datos estáticos (se recalculan solo al cambiar el tamaño)
     let xs, s1, c1, s2, c2, s3, c3, ys;
     let lineData = [];
     let baseGrad = null;
+    let glowRgb = '';
+
+    // Gradiente base según el tema actual (se recrea solo al cambiar de color)
+    const buildGradients = () => {
+      const c = getThemeColors();
+      const edge = c.edge.join(', ');
+      const line = c.line.join(', ');
+      glowRgb = c.glow.join(', ');
+      if (!w) return;
+      baseGrad = ctx.createLinearGradient(0, 0, w, 0);
+      baseGrad.addColorStop(0, `rgba(${edge}, 0)`);
+      baseGrad.addColorStop(0.5, `rgba(${line}, 1)`);
+      baseGrad.addColorStop(1, `rgba(${edge}, 0)`);
+    };
 
     const setup = () => {
       const maxDpr = window.innerWidth > 1400 ? 1.5 : 2;
@@ -47,9 +61,9 @@ export default function TopographicBackground() {
         const x = -step + k * step;
         const u = x / unit;
         xs[k] = x;
-        s1[k] = Math.sin(u * 2.1);       c1[k] = Math.cos(u * 2.1);
-        s2[k] = Math.sin(u * 4.4);       c2[k] = Math.cos(u * 4.4);
-        s3[k] = Math.sin(u * 8.3);       c3[k] = Math.cos(u * 8.3);
+        s1[k] = Math.sin(u * 2.1); c1[k] = Math.cos(u * 2.1);
+        s2[k] = Math.sin(u * 4.4); c2[k] = Math.cos(u * 4.4);
+        s3[k] = Math.sin(u * 8.3); c3[k] = Math.cos(u * 8.3);
       }
 
       lineData = [];
@@ -69,11 +83,7 @@ export default function TopographicBackground() {
         });
       }
 
-      // Gradiente base en caché
-      baseGrad = ctx.createLinearGradient(0, 0, w, 0);
-      baseGrad.addColorStop(0, "rgba(120, 70, 230, 0)");
-      baseGrad.addColorStop(0.5, "rgba(170, 120, 255, 1)");
-      baseGrad.addColorStop(1, "rgba(120, 70, 230, 0)");
+      buildGradients();
     };
 
     const draw = (t) => {
@@ -82,7 +92,6 @@ export default function TopographicBackground() {
 
       const hillX = w * (0.5 + 0.28 * Math.sin(t * 0.07));
       const invHillW = 1 / (unit * 0.28);
-
       const t1 = t * 0.32, t2 = -t * 0.45, t3 = t * 0.6;
       const fillStyle = `rgba(${BG}, 0.5)`;
       const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -90,14 +99,12 @@ export default function TopographicBackground() {
       for (let n = 0; n < lineData.length; n++) {
         const L = lineData[n];
 
-        // Fase de esta línea (6 trig por línea, no por punto)
         const a1 = t1 + L.B1, a2 = t2 + L.B2, a3 = t3 + L.B3;
         const sa1 = Math.sin(a1), ca1 = Math.cos(a1);
         const sa2 = Math.sin(a2), ca2 = Math.cos(a2);
         const sa3 = Math.sin(a3), ca3 = Math.cos(a3);
         const hx = hillX + L.shift;
 
-        // Calcula la curva una sola vez
         for (let k = 0; k < cols; k++) {
           const wave =
             (s1[k] * ca1 + c1[k] * sa1) +
@@ -107,7 +114,6 @@ export default function TopographicBackground() {
           ys[k] = L.y0 + L.amp * wave - Math.exp(-d * d) * L.hillAmp;
         }
 
-        // Oclusión: banda angosta bajo la cresta (no hasta el fondo)
         ctx.beginPath();
         ctx.moveTo(xs[0], ys[0]);
         for (let k = 1; k < cols; k++) ctx.lineTo(xs[k], ys[k]);
@@ -116,7 +122,6 @@ export default function TopographicBackground() {
         ctx.fillStyle = fillStyle;
         ctx.fill();
 
-        // Trazo
         ctx.beginPath();
         ctx.moveTo(xs[0], ys[0]);
         for (let k = 1; k < cols; k++) ctx.lineTo(xs[k], ys[k]);
@@ -127,14 +132,13 @@ export default function TopographicBackground() {
           ctx.globalAlpha = 0.45 + L.depth * 0.5;
           ctx.stroke();
 
-          // Destello que recorre la cresta
           const s = ((t * 0.045 + L.i * 0.137) % 1.4) - 0.2;
           const glow = ctx.createLinearGradient(0, 0, w, 0);
-          glow.addColorStop(0, "rgba(220, 200, 255, 0)");
-          glow.addColorStop(clamp(s - 0.14), "rgba(220, 200, 255, 0)");
-          glow.addColorStop(clamp(s), "rgba(235, 220, 255, 0.95)");
-          glow.addColorStop(clamp(s + 0.14), "rgba(220, 200, 255, 0)");
-          glow.addColorStop(1, "rgba(220, 200, 255, 0)");
+          glow.addColorStop(0, `rgba(${glowRgb}, 0)`);
+          glow.addColorStop(clamp(s - 0.14), `rgba(${glowRgb}, 0)`);
+          glow.addColorStop(clamp(s), `rgba(${glowRgb}, 0.95)`);
+          glow.addColorStop(clamp(s + 0.14), `rgba(${glowRgb}, 0)`);
+          glow.addColorStop(1, `rgba(${glowRgb}, 0)`);
           ctx.strokeStyle = glow;
           ctx.lineWidth = 1.2 + L.depth * 1.2;
           ctx.globalAlpha = 0.9;
@@ -151,37 +155,49 @@ export default function TopographicBackground() {
 
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
-      if (now - last < FRAME_MS) return; // tope de 120 fps
+      if (isFrozen()) { last = now; return; } // durante el wipe el canvas descansa
+      const dt = now - last;
+      if (dt < FRAME_MS) return;
       last = now;
-      draw((now - start) / 1000);
+      tAcc += Math.min(dt, 100) / 1000; // el tiempo solo avanza cuando dibuja
+      draw(tAcc);
     };
 
     const onResize = () => {
       cancelAnimationFrame(resizeRaf);
       resizeRaf = requestAnimationFrame(() => {
         setup();
-        if (reduceMotion) draw(0);
+        draw(tAcc);
       });
     };
 
     const onVisibility = () => {
       cancelAnimationFrame(raf);
-      if (!document.hidden && !reduceMotion) raf = requestAnimationFrame(loop);
+      if (!document.hidden && !reduceMotion) {
+        last = performance.now();
+        raf = requestAnimationFrame(loop);
+      }
     };
+
+    // Al cambiar el tema: recrea gradientes y redibuja una vez (aunque esté congelado)
+    const unsubscribe = subscribeTheme(() => {
+      buildGradients();
+      draw(tAcc);
+    });
 
     const ro = new ResizeObserver(onResize);
     ro.observe(canvas);
     setup();
+    draw(0);
 
-    if (reduceMotion) draw(0);
-    else raf = requestAnimationFrame(loop);
-
-    document.addEventListener("visibilitychange", onVisibility);
+    if (!reduceMotion) raf = requestAnimationFrame(loop);
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(resizeRaf);
-      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener('visibilitychange', onVisibility);
+      unsubscribe();
       ro.disconnect();
     };
   }, []);

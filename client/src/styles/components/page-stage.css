@@ -1,0 +1,29 @@
+.page-stage {
+  position: relative;
+}
+
+/* La página actual sale por la izquierda */
+.page-stage--leaving {
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: stage-out 380ms cubic-bezier(0.64, 0, 0.78, 0) forwards;
+}
+
+/* La nueva entra por la derecha */
+.page-stage--entering {
+  will-change: transform, opacity;
+  animation: stage-in 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes stage-out {
+  to { opacity: 0; transform: translate3d(-14vw, 0, 0); }
+}
+
+@keyframes stage-in {
+  from { opacity: 0; transform: translate3d(14vw, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-stage--leaving,
+  .page-stage--entering { animation: none; }
+}

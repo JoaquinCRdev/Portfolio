@@ -27,8 +27,10 @@ export default function ProfileCard({ index }) {
         </ul>
 
         <a className="profile-card__cv" href={PROFILE.cvUrl} download>
-          <FiDownload aria-hidden="true" />
-          {t('profile.downloadCv')}
+          <span className="profile-card__cv-content">
+            <FiDownload aria-hidden="true" />
+            <span className="profile-card__cv-label">{t('profile.downloadCv')}</span>
+          </span>
         </a>
       </div>
     </article>

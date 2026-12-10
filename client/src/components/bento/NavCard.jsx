@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FiArrowRight } from 'react-icons/fi';
 import useSpotlight from '../../hooks/useSpotlight.js';
 import { preloadRoute } from '../../router/routes.js';
+import { accentRgbForPath } from '../../theme/themes.js';
 
 function NavCard({ id, to, labelKey, Icon, index }) {
   const { t } = useTranslation();
@@ -14,7 +15,8 @@ function NavCard({ id, to, labelKey, Icon, index }) {
     <Link
       to={to}
       className={`bento-card bento-card--link bento-card--${id} nav-card`}
-      style={{ '--i': index }}
+      // --card-rgb: color de la sección de destino, usado en el hover
+      style={{ '--i': index, '--card-rgb': accentRgbForPath(to) }}
       onPointerMove={onPointerMove}
       onPointerEnter={preload}
       onFocus={preload}

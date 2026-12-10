@@ -7,7 +7,6 @@
   min-height: 100vh;
   min-height: 100svh;
   padding: var(--page-padding);
-  animation: section-in 650ms var(--ease-out) backwards;
 }
 
 /* Área libre bajo el botón. Cada sección decide su layout aquí dentro. */
@@ -60,11 +59,6 @@
   .back-button:hover svg { transform: translate3d(-6px, 0, 0); }
 }
 
-@keyframes section-in {
-  from { opacity: 0; transform: translate3d(0, 16px, 0); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .section-shell { animation: none; }
   .back-button, .back-button svg { transition: none; }
 }

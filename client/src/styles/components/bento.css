@@ -15,30 +15,24 @@
     "services services contact";
 }
 
-.bento-card--projects {
-  grid-area: projects;
-}
-.bento-card--profile {
-  grid-area: profile;
-}
-.bento-card--about {
-  grid-area: about;
-}
-.bento-card--skills {
-  grid-area: skills;
-}
-.bento-card--journey {
-  grid-area: journey;
-}
-.bento-card--services {
-  grid-area: services;
-}
-.bento-card--contact {
-  grid-area: contact;
-}
+.bento-card--projects { grid-area: projects; }
+.bento-card--profile  { grid-area: profile; }
+.bento-card--about    { grid-area: about; }
+.bento-card--skills   { grid-area: skills; }
+.bento-card--journey  { grid-area: journey; }
+.bento-card--services { grid-area: services; }
+.bento-card--contact  { grid-area: contact; }
 
 /* ───────── Tarjeta base ───────── */
+@property --sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .bento-card {
+  --card-rgb: var(--accent-rgb); /* las tarjetas de navegación lo sobrescriben */
+
   position: relative;
   display: flex;
   overflow: hidden;
@@ -47,11 +41,7 @@
   text-decoration: none;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: linear-gradient(
-    150deg,
-    rgba(36, 19, 68, 0.5),
-    rgba(10, 7, 20, 0.72) 62%
-  );
+  background: linear-gradient(150deg, rgba(var(--surface-rgb), 0.5), rgba(10, 7, 20, 0.72) 62%);
   opacity: 0; /* oculto hasta que se revele el portfolio */
   transition:
     border-color 300ms ease,
@@ -59,9 +49,10 @@
     transform 450ms var(--ease-out);
 }
 
-/* Entrada escalonada: solo opacity + transform */
-.portfolio-bento--revealed .bento-card {
-  opacity: 1;
+.portfolio-bento--revealed .bento-card { opacity: 1; }
+
+/* Entrada escalonada: solo la primera vez (opacity + transform) */
+.portfolio-bento--stagger.portfolio-bento--revealed .bento-card {
   animation: bento-in 760ms var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 70ms + 120ms);
 }
@@ -82,10 +73,34 @@
   opacity: 0;
   background: radial-gradient(
     360px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(150, 90, 255, 0.2),
+    rgba(var(--card-rgb), 0.2),
     transparent 70%
   );
   transition: opacity 350ms ease;
+}
+
+/* Contorno que "barre" la tarjeta con el color de su sección (solo en hover) */
+.bento-card--link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: conic-gradient(
+    from var(--sweep),
+    transparent 0 52%,
+    rgba(var(--card-rgb), 0.18) 68%,
+    rgba(var(--card-rgb), 0.95) 97%,
+    transparent 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  transition: opacity 400ms ease;
 }
 
 .bento-card--link:focus-visible {
@@ -95,13 +110,19 @@
 
 @media (hover: hover) {
   .bento-card--link:hover {
-    border-color: var(--color-border-strong);
-    box-shadow: 0 22px 44px -22px rgba(125, 60, 255, 0.55);
+    border-color: rgba(var(--card-rgb), 0.4);
+    box-shadow: 0 22px 44px -22px rgba(var(--card-rgb), 0.5);
     transform: translate3d(0, -3px, 0);
   }
-  .bento-card--link:hover::before {
+  .bento-card--link:hover::before { opacity: 1; }
+  .bento-card--link:hover::after {
     opacity: 1;
+    animation: sweep-spin 3s linear infinite;
   }
+}
+
+@keyframes sweep-spin {
+  to { --sweep: 360deg; }
 }
 
 .bento-card--link:active {
@@ -122,9 +143,14 @@
   place-items: center;
   color: var(--color-violet);
   font-size: clamp(1.9rem, 3vw, 3rem);
-  transition:
-    color 300ms ease,
-    transform 500ms var(--ease-out);
+  transition: color 300ms ease, transform 500ms var(--ease-out);
+}
+
+/* El ícono Journey nunca debe agrandar la fila del grid */
+.nav-card__icon .journey-icon {
+  height: 2em;
+  max-height: clamp(56px, 9svh, 84px);
+  width: auto;
 }
 
 .bento-card--services .nav-card__icon,
@@ -152,14 +178,11 @@
   font-size: clamp(1.05rem, 1.35vw, 1.3rem);
 }
 
-.nav-card__line {
-  flex: 1;
-  height: 1px;
-}
+.nav-card__line { flex: 1; height: 1px; }
 
 .bento-card--services .nav-card__line,
 .bento-card--contact .nav-card__line {
-  background: linear-gradient(90deg, rgba(163, 106, 255, 0.28), transparent);
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.28), transparent);
   transform: scaleX(0.55);
   transform-origin: left;
   transition: transform 600ms var(--ease-out);
@@ -169,23 +192,13 @@
   flex: none;
   color: var(--color-violet);
   font-size: clamp(1.4rem, 2vw, 1.9rem);
-  transition:
-    transform 450ms var(--ease-out),
-    color 300ms ease;
+  transition: transform 450ms var(--ease-out), color 300ms ease;
 }
 
 @media (hover: hover) {
-  .nav-card:hover .nav-card__icon {
-    color: var(--color-violet-bright);
-    transform: scale(1.08);
-  }
-  .nav-card:hover .nav-card__arrow {
-    color: var(--color-violet-bright);
-    transform: translate3d(7px, 0, 0);
-  }
-  .nav-card:hover .nav-card__line {
-    transform: scaleX(1);
-  }
+  .nav-card:hover .nav-card__icon { color: rgb(var(--card-rgb)); transform: scale(1.08); }
+  .nav-card:hover .nav-card__arrow { color: rgb(var(--card-rgb)); transform: translate3d(7px, 0, 0); }
+  .nav-card:hover .nav-card__line { transform: scaleX(1); }
 }
 
 /* ───────── Hero card ───────── */
@@ -194,12 +207,8 @@
   justify-content: center;
   padding: clamp(24px, 3.2vw, 56px);
   background:
-    radial-gradient(
-      ellipse 90% 60% at 0% 100%,
-      rgba(120, 60, 255, 0.3),
-      transparent 65%
-    ),
-    linear-gradient(150deg, rgba(36, 19, 68, 0.5), rgba(10, 7, 20, 0.72) 62%);
+    radial-gradient(ellipse 90% 60% at 0% 100%, rgba(var(--edge-rgb), 0.3), transparent 65%),
+    linear-gradient(150deg, rgba(var(--surface-rgb), 0.5), rgba(10, 7, 20, 0.72) 62%);
 }
 
 .hero-card__dash {
@@ -222,7 +231,12 @@
 
 .hero-card__accent {
   padding-bottom: 0.1em;
-  background: linear-gradient(100deg, #8e4af5, #b58cff 60%, #8e4af5);
+  background: linear-gradient(
+    100deg,
+    rgb(var(--edge-rgb)),
+    rgb(var(--accent-rgb)) 60%,
+    rgb(var(--edge-rgb))
+  );
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -241,25 +255,16 @@
   bottom: clamp(18px, 2vw, 32px);
   color: var(--color-violet);
   font-size: 1.6rem;
-  transition:
-    transform 450ms var(--ease-out),
-    color 300ms ease;
+  transition: transform 450ms var(--ease-out), color 300ms ease;
 }
 
 @media (hover: hover) {
-  .hero-card:hover .hero-card__dash {
-    width: 96px;
-  }
-  .hero-card:hover .hero-card__arrow {
-    color: var(--color-violet-bright);
-    transform: translate3d(4px, 4px, 0);
-  }
+  .hero-card:hover .hero-card__dash { width: 96px; }
+  .hero-card:hover .hero-card__arrow { color: rgb(var(--card-rgb)); transform: translate3d(4px, 4px, 0); }
 }
 
 /* ───────── Profile card ───────── */
-.profile-card {
-  flex-direction: column;
-}
+.profile-card { flex-direction: column; }
 
 .profile-card__photo {
   position: relative;
@@ -268,7 +273,7 @@
   margin: 10px 10px 0;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 30%, rgba(120, 70, 220, 0.45), rgba(14, 9, 28, 0.9) 72%);
+  background: radial-gradient(ellipse at 50% 30%, rgba(var(--edge-rgb), 0.45), rgba(14, 9, 28, 0.9) 72%);
 }
 
 .profile-card__photo img {
@@ -277,7 +282,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 0%; /* si hay recorte, siempre es desde abajo */
+  object-position: 50% 0%;
   -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
   mask-image: linear-gradient(180deg, #000 70%, transparent);
 }
@@ -288,18 +293,8 @@
   height: 22px;
   border: 0 solid var(--color-violet);
 }
-.profile-card__bracket--tr {
-  top: 8px;
-  right: 8px;
-  border-top-width: 2px;
-  border-right-width: 2px;
-}
-.profile-card__bracket--bl {
-  bottom: 8px;
-  left: 8px;
-  border-bottom-width: 2px;
-  border-left-width: 2px;
-}
+.profile-card__bracket--tr { top: 8px; right: 8px; border-top-width: 2px; border-right-width: 2px; }
+.profile-card__bracket--bl { bottom: 8px; left: 8px; border-bottom-width: 2px; border-left-width: 2px; }
 
 .profile-card__info {
   display: grid;
@@ -314,9 +309,7 @@
   line-height: 1.15;
   letter-spacing: -0.025em;
 }
-.profile-card__name span {
-  display: block;
-}
+.profile-card__name span { display: block; }
 
 .profile-card__role {
   margin: 2px 0 8px;
@@ -332,15 +325,8 @@
   list-style: none;
   font-size: 0.85rem;
 }
-.profile-card__meta li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.profile-card__meta svg {
-  color: var(--color-violet);
-  font-size: 1rem;
-}
+.profile-card__meta li { display: flex; align-items: center; gap: 10px; }
+.profile-card__meta svg { color: var(--color-violet); font-size: 1rem; }
 
 .profile-card__status {
   position: relative;
@@ -360,20 +346,13 @@
 }
 
 @keyframes status-pulse {
-  from {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(2.8);
-  }
+  from { opacity: 0.6; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.8); }
 }
 
+/* Download CV: icono y texto se mueven juntos, con subrayado que se dibuja */
 .profile-card__cv {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+  display: block;
   margin-top: 8px;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
@@ -382,21 +361,32 @@
   text-decoration: none;
   transition: color 250ms ease;
 }
-.profile-card__cv svg {
-  transition: transform 350ms var(--ease-out);
-}
-.profile-card__cv:focus-visible {
-  outline: 2px solid var(--color-violet-bright);
-  outline-offset: 4px;
+
+.profile-card__cv-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  transition: transform 400ms var(--ease-out);
 }
 
+.profile-card__cv-label { position: relative; }
+.profile-card__cv-label::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 450ms var(--ease-out);
+}
+
+.profile-card__cv:focus-visible { outline: 2px solid var(--color-violet-bright); outline-offset: 4px; }
+
 @media (hover: hover) {
-  .profile-card__cv:hover {
-    color: var(--color-violet-bright);
-  }
-  .profile-card__cv:hover svg {
-    transform: translate3d(0, 3px, 0);
-  }
+  .profile-card__cv:hover { color: var(--color-violet-bright); }
+  .profile-card__cv:hover .profile-card__cv-content { transform: translate3d(4px, 0, 0); }
+  .profile-card__cv:hover .profile-card__cv-label::after { transform: scaleX(1); }
 }
 
 /* ───────── Escritorio: el bento ocupa exactamente la pantalla ───────── */
@@ -407,31 +397,25 @@
   }
 
   .bento {
-    height: min(100%, 920px); /* tope en monitores muy altos */
-    margin-inline: auto;
     width: 100%;
+    height: min(100%, 920px);
+    margin-inline: auto;
   }
 
-  .profile-card {
-    min-height: 0;
-  }
+  .profile-card { min-height: 0; }
 
-  /* La foto absorbe el espacio sobrante en vez de imponer su alto */
   .profile-card__photo {
     flex: 1 1 0;
     min-height: 0;
     aspect-ratio: auto;
   }
 
-  .profile-card__info {
-    flex: none;
-  }
+  .profile-card__info { flex: none; }
 }
 
 /* ───────── Tablet ───────── */
 @media (max-width: 1024px) {
   .bento {
-    min-height: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto repeat(3, 96px);
     grid-template-areas:
@@ -456,8 +440,6 @@
   }
 
   .bento-card--projects { min-height: 230px; }
-
-  /* Foto horizontal más baja y centrada en el rostro */
   .profile-card__photo { aspect-ratio: 4 / 4.2; max-height: 440px; }
   .profile-card__photo img { object-position: 50% 10%; }
 }
@@ -466,11 +448,10 @@
 @media (prefers-reduced-motion: reduce) {
   .bento-card,
   .bento-card *,
-  .bento-card::before {
+  .bento-card::before,
+  .bento-card::after {
     animation: none !important;
     transition: none !important;
   }
-  .bento-card--link:hover {
-    transform: none;
-  }
+  .bento-card--link:hover { transform: none; }
 }

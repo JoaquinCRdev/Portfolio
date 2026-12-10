@@ -12,11 +12,16 @@
   --color-background: #08060e;
   --color-text: #f4f0fa;
   --color-muted: #c3b9d2;
+
+  /* Los escribe themeEngine.js al cambiar de tema. Estos son los valores por defecto. */
   --color-violet: #a36aff;
   --color-violet-bright: #c4a1ff;
+  --accent-rgb: 163, 106, 255;
+  --edge-rgb: 120, 70, 230;
+  --surface-rgb: 31, 21, 53;
 
-  --color-border: rgba(163, 106, 255, 0.16);
-  --color-border-strong: rgba(163, 106, 255, 0.5);
+  --color-border: rgba(var(--accent-rgb), 0.16);
+  --color-border-strong: rgba(var(--accent-rgb), 0.5);
   --radius: 4px;
   --page-padding: clamp(16px, 4vw, 72px);
   --ease-out: cubic-bezier(0.2, 0.72, 0.22, 1);

@@ -1,0 +1,31 @@
+/*
+ * La capa vieja es una captura congelada y la nueva es la página en vivo.
+ * La nueva se recorta con --wipe-clip (lo escribe themeEngine.js en cada frame).
+ */
+::view-transition {
+  pointer-events: none; /* la página sigue interactiva durante el wipe (permite el rebobinado) */
+}
+
+::view-transition-group(root) {
+  /* Mantiene viva la transición hasta que JS la termine */
+  animation: vt-hold 300s linear;
+}
+
+::view-transition-image-pair(root) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  clip-path: var(--wipe-clip, none);
+}
+
+@keyframes vt-hold {
+  from { opacity: 1; }
+  to { opacity: 1; }
+}
