@@ -6,8 +6,8 @@
   pointer-events: none;
   contain: strict;
   background:
-    radial-gradient(ellipse 70% 60% at 0% 55%, rgba(var(--edge-rgb), 0.26), transparent 70%),
-    radial-gradient(ellipse 65% 55% at 100% 45%, rgba(var(--edge-rgb), 0.2), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 0% 55%, rgb(from var(--color-edge) r g b / 0.26), transparent 70%),
+    radial-gradient(ellipse 65% 55% at 100% 45%, rgb(from var(--color-edge) r g b / 0.2), transparent 70%),
     radial-gradient(ellipse at 50% 48%, #10091b 0%, #090611 58%, #06050b 100%);
 }
 

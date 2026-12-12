@@ -28,7 +28,11 @@ export const ROUTE_THEMES = {
   '/contact': 'emerald',
 };
 
-export const themeForPath = (pathname) => ROUTE_THEMES[pathname] ?? 'gray';
+/** "/projects/eestflow" → "/projects": las subrutas heredan el color de su sección. */
+const sectionKey = (pathname) => `/${pathname.split('/')[1] ?? ''}`;
 
-/** "r, g, b" del color de destino de una ruta (para el hover de las tarjetas). */
-export const accentRgbForPath = (pathname) => THEMES[themeForPath(pathname)].accent.join(', ');
+export const themeForPath = (pathname) => ROUTE_THEMES[sectionKey(pathname)] ?? 'gray';
+
+/** Color CSS del destino de una ruta (para el hover de las tarjetas). */
+export const accentColorForPath = (pathname) =>
+  `rgb(${THEMES[themeForPath(pathname)].accent.join(',')})`;

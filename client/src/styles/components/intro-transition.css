@@ -52,7 +52,7 @@
 .intro-transition__line--one { animation-delay: 100ms; }
 
 .intro-transition__line--accent {
-  color: var(--color-violet-bright);
+  color: var(--color-accent-bright);
   background: linear-gradient(100deg, #8e4af5 4%, #c8a6ff 48%, #9460f4 95%);
   background-clip: text;
   -webkit-background-clip: text;
